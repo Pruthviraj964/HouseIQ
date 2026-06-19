@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Price Predictor | DS Internship Task 3</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🏠</span>
+      <span class="logo-text">HouseIQ</span>
+      <span class="badge">ML Powered</span>
+    </div>
+    <nav>
+      <a href="#predict">Predict</a>
+      <a href="#metrics">Model</a>
+      <a href="#api">API</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ── HERO ────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">End-to-End Data Science Project · Internship Task 3</p>
+    <h1>Predict House Prices<br/><span class="accent">with Machine Learning</span></h1>
+    <p class="subtitle">
+      Gradient Boosting model trained on 1,000 properties · <strong>R² = {{ metrics.r2 }}</strong>
+    </p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-val">${{ "{:,.0f}".format(metrics.mae) }}</span><span class="stat-lbl">Mean Abs Error</span></div>
+      <div class="stat"><span class="stat-val">{{ metrics.train_size }}</span><span class="stat-lbl">Training Samples</span></div>
+      <div class="stat"><span class="stat-val">98.5%</span><span class="stat-lbl">Accuracy (R²)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PREDICT FORM ─────────────────────────────────────────── -->
+<section id="predict" class="section">
+  <div class="container two-col">
+
+    <!-- Form -->
+    <div class="card form-card">
+      <h2>Enter Property Details</h2>
+      <p class="card-sub">Fill in the fields below and get an instant price estimate.</p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="area">Area (sq ft)</label>
+          <input type="number" id="area" placeholder="e.g. 1800" min="200" max="10000" value="1800"/>
+        </div>
+        <div class="field">
+          <label for="bedrooms">Bedrooms</label>
+          <input type="number" id="bedrooms" placeholder="1–5" min="1" max="5" value="3"/>
+        </div>
+        <div class="field">
+          <label for="bathrooms">Bathrooms</label>
+          <input type="number" id="bathrooms" placeholder="1–4" min="1" max="4" value="2"/>
+        </div>
+        <div class="field">
+          <label for="age">Property Age (yrs)</label>
+          <input type="number" id="age" placeholder="0–50" min="0" max="100" value="10"/>
+        </div>
+        <div class="field">
+          <label for="garage">Garage Cars</label>
+          <input type="number" id="garage" placeholder="0–3" min="0" max="3" value="1"/>
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <select id="location">
+            <option value="Urban">Urban</option>
+            <option value="Suburban" selected>Suburban</option>
+            <option value="Rural">Rural</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="predictBtn" onclick="predictPrice()">
+        <span id="btnText">Predict Price</span>
+        <span id="btnSpinner" class="spinner hidden"></span>
+      </button>
+    </div>
+
+    <!-- Result -->
+    <div class="card result-card" id="resultCard">
+      <div class="result-placeholder" id="placeholder">
+        <div class="placeholder-icon">🏡</div>
+        <p>Your prediction will appear here</p>
+      </div>
+
+      <div class="result-content hidden" id="resultContent">
+        <p class="result-label">Estimated Market Value</p>
+        <div class="result-price" id="resultPrice">—</div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" id="confBar"></div>
+        </div>
+        <p class="confidence-text">Model confidence based on R² = {{ metrics.r2 }}</p>
+
+        <div class="result-breakdown" id="breakdown"></div>
+      </div>
+
+      <div class="result-error hidden" id="resultError">
+        <div class="error-icon">⚠️</div>
+        <p id="errorMsg">Something went wrong.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── MODEL METRICS ───────────────────────────────────────── -->
+<section id="metrics" class="section dark-section">
+  <div class="container">
+    <div class="section-header">
+      <h2>Model Performance</h2>
+      <p>Gradient Boosting · 5-fold cross-validation · test set held out</p>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-icon">📈</span>
+        <span class="metric-val">{{ metrics.r2 }}</span>
+        <span class="metric-name">R² Score</span>
+        <span class="metric-desc">Variance explained</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-icon">💰</span>
+        <span class="metric-val">${{ "{:,.0f}".format(metrics.mae) }}</span>
+        <span class="metric-name">MAE</span>
+        <span class="metric-desc">Mean Absolute Error</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-icon">📊</span>
+        <span class="metric-val">${{ "{:,.0f}".format(metrics.rmse) }}</span>
+        <span class="metric-name">RMSE</span>
+        <span class="metric-desc">Root Mean Sq Error</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-icon">🗃️</span>
+        <span class="metric-val">{{ metrics.train_size }}</span>
+        <span class="metric-name">Training Rows</span>
+        <span class="metric-desc">Records used to train</span>
+      </div>
+    </div>
+
+    <div class="eval-plot">
+      <img src="{{ url_for('static', filename='model_eval.png') }}" alt="Model evaluation charts" />
+      <p class="plot-caption">Left: Actual vs Predicted prices · Right: Residual distribution</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── API DOCS ────────────────────────────────────────────── -->
+<section id="api" class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>REST API Reference</h2>
+      <p>Integrate predictions into any app using the JSON endpoints below.</p>
+    </div>
+
+    <div class="api-card">
+      <div class="endpoint">
+        <span class="method post">POST</span>
+        <code>/predict</code>
+        <span class="ep-desc">Get a price prediction</span>
+      </div>
+      <pre class="code-block">{
+  "area_sqft"  : 1800,
+  "bedrooms"   : 3,
+  "bathrooms"  : 2,
+  "age_years"  : 10,
+  "garage_cars": 1,
+  "location"   : "Suburban"
+}</pre>
+      <p class="code-label">Example response</p>
+      <pre class="code-block response">{
+  "predicted_price": 412500.00,
+  "formatted"      : "$412,500",
+  "inputs"         : { ... }
+}</pre>
+    </div>
+
+    <div class="api-card">
+      <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/metrics</code>
+        <span class="ep-desc">Retrieve model performance metrics</span>
+      </div>
+      <pre class="code-block response">{
+  "model" : "Gradient Boosting",
+  "r2"    : {{ metrics.r2 }},
+  "mae"   : {{ metrics.mae }},
+  "rmse"  : {{ metrics.rmse }}
+}</pre>
+    </div>
+
+    <div class="api-card">
+      <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/health</code>
+        <span class="ep-desc">Health check</span>
+      </div>
+      <pre class="code-block response">{ "status": "ok", "model": "Gradient Boosting" }</pre>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── FOOTER ──────────────────────────────────────────────── -->
+<footer>
+  <p>HouseIQ · Built for <strong>Internship Task 3</strong> · End-to-End Data Science Project</p>
+  <p class="footer-stack">Flask · Scikit-learn · Gradient Boosting · Python 3</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

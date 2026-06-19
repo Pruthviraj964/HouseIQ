@@ -1,0 +1,8 @@
+{
+  "model": "Gradient Boosting",
+  "mae": 19900.48,
+  "rmse": 24548.35,
+  "r2": 0.9851,
+  "train_size": 800,
+  "test_size": 200
+}
